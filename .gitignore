@@ -1,0 +1,14 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+
+# IDE
+.idea/
+
+# 日志与临时文件
+*.log
+*.tmp
+.tmp-*.png
+vite.config.js.timestamp-*.mjs
