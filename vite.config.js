@@ -11,6 +11,16 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    open: true
+    open: true,
+    watch: {
+      // 忽略原子写入产生的临时目录，避免 Windows 下 fs.watch 报 EBUSY 导致 dev server 退出
+      ignored: [/[\\/]\..*\.tmpdir[\\/]/, '**/*.tmpdir/**']
+    },
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      }
+    }
   }
 })

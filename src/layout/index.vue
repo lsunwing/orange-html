@@ -43,26 +43,52 @@
             <template #title>数据源管理</template>
           </el-menu-item>
         </el-sub-menu>
-        <el-sub-menu index="system">
+        <el-sub-menu index="report">
+          <template #title>
+            <el-icon><DataAnalysis /></el-icon>
+            <span class="menu-title-text">报告管理</span>
+          </template>
+          <el-menu-item index="/report/monthly">
+            <el-icon><Document /></el-icon>
+            <template #title>月度服务报告</template>
+          </el-menu-item>
+          <el-menu-item index="/report/monthly-elec">
+            <el-icon><Money /></el-icon>
+            <template #title>电费月度报告</template>
+          </el-menu-item>
+          <el-menu-item index="/report/efficiency">
+            <el-icon><TrendCharts /></el-icon>
+            <template #title>电费核算发行效率分析</template>
+          </el-menu-item>
+          <el-menu-item index="/report/industry">
+            <el-icon><Histogram /></el-icon>
+            <template #title>工业行业发展分析</template>
+          </el-menu-item>
+        </el-sub-menu>
+        <el-sub-menu v-if="hasPermission('SYS')" index="system">
           <template #title>
             <el-icon><Setting /></el-icon>
             <span class="menu-title-text">系统管理</span>
           </template>
-          <el-menu-item index="/system/user">
+          <el-menu-item v-if="hasPermission('SYS_USER')" index="/system/user">
             <el-icon><User /></el-icon>
             <template #title>用户管理</template>
           </el-menu-item>
-          <el-menu-item index="/system/role">
-            <el-icon><UserFilled /></el-icon>
-            <template #title>角色管理</template>
-          </el-menu-item>
-          <el-menu-item index="/system/department">
+          <el-menu-item v-if="hasPermission('SYS_DEPT')" index="/system/department">
             <el-icon><OfficeBuilding /></el-icon>
             <template #title>部门管理</template>
           </el-menu-item>
-          <el-menu-item index="/system/permission">
+          <el-menu-item v-if="hasPermission('SYS_ROLE')" index="/system/role">
+            <el-icon><UserFilled /></el-icon>
+            <template #title>角色管理</template>
+          </el-menu-item>
+          <el-menu-item v-if="hasPermission('SYS_PERMISSION')" index="/system/permission">
             <el-icon><Lock /></el-icon>
             <template #title>权限管理</template>
+          </el-menu-item>
+          <el-menu-item v-if="hasPermission('SYS_AUDIT')" index="/system/audit">
+            <el-icon><Document /></el-icon>
+            <template #title>审计日志</template>
           </el-menu-item>
           <el-menu-item index="/system/dict">
             <el-icon><Memo /></el-icon>
@@ -78,6 +104,12 @@
           <Expand v-else />
         </el-icon>
         <div class="header-right">
+          <span class="dept-label">当前部门</span>
+          <el-select :model-value="user.activeDeptId" placeholder="选择部门" size="small"
+                     style="width: 140px" @change="handleDeptChange">
+            <el-option v-for="item in user.departments" :key="item.deptId"
+                       :label="item.deptName" :value="item.deptId" />
+          </el-select>
           <span class="user-name">{{ user.name || '未登录' }}</span>
           <el-dropdown @command="handleCommand">
             <el-icon class="el-icon--right"><ArrowDown /></el-icon>
@@ -104,7 +136,9 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from 'vuex'
-import { HomeFilled, Grid, Document, List, Fold, Expand, ArrowDown, Setting, EditPen, Timer, Files, User, UserFilled, OfficeBuilding, Lock, Memo } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { hasPermission } from '@/directives/permission'
+import { HomeFilled, Grid, Document, List, Fold, Expand, ArrowDown, Setting, EditPen, Timer, Files, User, UserFilled, OfficeBuilding, Lock, Memo, DataAnalysis, TrendCharts, Money, Histogram } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -113,11 +147,26 @@ const store = useStore()
 const sidebarCollapsed = computed(() => store.state.app.sidebarCollapsed)
 const user = computed(() => store.state.user)
 const activeMenu = computed(() => route.path)
+const activeDeptName = computed(() => {
+  const current = (user.value.departments || []).find((item) => item.active)
+  return current ? current.deptName : '未分配部门'
+})
 
 const sidebarWidth = computed(() => (sidebarCollapsed.value ? '64px' : '210px'))
 
 function toggleSidebar() {
   store.dispatch('app/toggleSidebar')
+}
+
+async function handleDeptChange(deptId) {
+  if (deptId === store.state.user.activeDeptId) return
+  try {
+    await store.dispatch('user/switchDepartment', deptId)
+    ElMessage.success('已切换工作部门，权限已重新计算')
+    router.go(0)
+  } catch (error) {
+    ElMessage.error(error.message || '切换部门失败')
+  }
 }
 
 function handleCommand(command) {
@@ -180,6 +229,11 @@ function handleCommand(command) {
     display: flex;
     align-items: center;
     gap: 8px;
+
+    .dept-label {
+      font-size: 13px;
+      color: #606266;
+    }
 
     .user-name {
       font-size: 14px;

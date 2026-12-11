@@ -5,8 +5,8 @@
         <span>登录</span>
       </template>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
-        <el-form-item label="用户名" prop="name">
-          <el-input v-model="form.name" placeholder="请输入用户名" />
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="form.username" placeholder="请输入登录账号" />
         </el-form-item>
         <el-form-item label="密码" prop="password">
           <el-input v-model="form.password" type="password" placeholder="请输入密码" show-password />
@@ -32,12 +32,12 @@ const formRef = ref(null)
 const loading = ref(false)
 
 const form = reactive({
-  name: 'admin',
+  username: 'admin',
   password: '123456'
 })
 
 const rules = {
-  name: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  username: [{ required: true, message: '请输入登录账号', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
@@ -45,9 +45,11 @@ async function onSubmit() {
   await formRef.value.validate()
   loading.value = true
   try {
-    await store.dispatch('user/login', { name: form.name })
+    await store.dispatch('user/login', { username: form.username, password: form.password })
     ElMessage.success('登录成功')
     router.push('/')
+  } catch (error) {
+    ElMessage.error(error.message || '登录失败')
   } finally {
     loading.value = false
   }
